@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Dict, List, Set, Tuple
 
 from cli_common import configure_console_output, print_trace_table, prompt_grammar, prompt_tokens
+from cli_common import run_ll
 from grammar import (
     EOF,
     EPS,
@@ -103,28 +104,7 @@ def main() -> None:
             "F": [["(", "E", ")"], ["id"]],
         },
     )
-    first = compute_first_sets(g)
-    follow = compute_follow_sets(g, first)
-    table, conflicts = build_ll1_table(g)
-
-    print("\n--- FIRST / FOLLOW ---")
-    for nt in sorted(g.nonterminals):
-        print(f"  {nt:<3} FIRST={sorted(first[nt])}  FOLLOW={sorted(follow[nt])}")
-
-    print("\n--- LL(1) Table ---")
-    for (nt, term), rhs in sorted(table.items()):
-        print(f"  M[{nt}, {term}] = {nt} -> {' '.join(rhs)}")
-
-    if conflicts:
-        print("\n--- Conflicts ---")
-        for c in conflicts:
-            print(" ", c)
-
-    tokens = prompt_tokens(["id", "+", "id", "*", "id"])
-    ok, rows = parse_ll1_trace(tokens, g.start, table, g.nonterminals)
-    print("\n--- Parse Trace (Appel style) ---")
-    print_trace_table(rows)
-    print(f"\nResult: {'ACCEPTED' if ok else 'REJECTED'}")
+    run_ll(g, "ll1", ["id", "+", "id", "*", "id"], parse_ll1_trace)
 
 
 if __name__ == "__main__":
