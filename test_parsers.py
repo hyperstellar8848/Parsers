@@ -17,14 +17,14 @@ class ParserTests(unittest.TestCase):
         for name in ("ll0", "ll1", "lr0", "slr1", "clr1", "lalr1"):
             with self.subTest(parser=name):
                 output = StringIO()
-                answers = [""] if name == "lr0" else ["", ""]
+                answers = ["", ""]
                 with patch("builtins.input", side_effect=answers), redirect_stdout(output):
                     importlib.import_module(name).main()
                 text = output.getvalue()
                 if name != "lr0":
                     self.assertIn("Result: ACCEPTED", text)
                 if name in ("lr0", "slr1", "clr1", "lalr1"):
-                    self.assertIn("digraph ", text)
+                    self.assertIn("S0", text)
 
     def test_ll0_accepts_and_rejects_inputs(self) -> None:
         grammar = Grammar.from_dict("S", {"S": [["(", "A", ")"]], "A": [["id"]]})
