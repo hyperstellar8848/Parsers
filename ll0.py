@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Dict, List, Set, Tuple
 
 from cli_common import configure_console_output, print_trace_table, prompt_grammar, prompt_tokens
+from cli_common import run_ll
 from grammar import EOF, EPS, Grammar
 
 
@@ -106,23 +107,7 @@ def main() -> None:
             "A": [["id"]],
         },
     )
-    table, issues = build_ll0_table(g)
-
-    print("\n--- LL(0) Table ---")
-    print(format_ll0_table(table))
-
-    if issues:
-        print("\n--- LL(0) Issues ---")
-        for issue in issues:
-            print(" -", issue)
-        return
-
-    tokens = prompt_tokens(["(", "id", ")"])
-
-    accepted, rows = parse_ll0_trace(tokens, g.start, table, g.nonterminals)
-    print("\n--- Parse Trace (Appel style) ---")
-    print_trace_table(rows)
-    print(f"\nResult: {'ACCEPTED' if accepted else 'REJECTED'}")
+    run_ll(g, "ll0", ["(", "id", ")"], parse_ll0_trace)
 
 
 if __name__ == "__main__":
