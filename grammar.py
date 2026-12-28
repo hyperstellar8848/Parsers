@@ -130,3 +130,85 @@ def compute_follow_sets(g: Grammar, first: Dict[str, Set[str]]) -> Dict[str, Set
                 if len(follow[symbol]) != before:
                     changed = True
     return follow
+
+
+def body(rhs):
+    return () if rhs == (EPS,) else rhs
+
+
+def fmt(s):
+    return "{" + " ".join(sorted(s)) + "}"
+
+
+def transform(g):
+    """Remove immediate left recursion, then left factor. Returns the new grammar."""
+    rules = {}
+    for x, rhs in g.productions:
+        rules.setdefault(x, []).append(body(rhs))
+    used = set(g.terminals) | set(rules)
+
+    def fresh(x):
+        name, n = "R", 0
+        while name in used:
+            n += 1
+            name = f"R{n}"
+        used.add(name)
+        return name
+
+    def say(x):
+        print(f"    {x} -> " + " | ".join(" ".join(r) or EPS for r in rules[x]))
+
+    for x in list(rules):
+        rec = [r[1:] for r in rules[x] if r[:1] == (x,) and len(r) > 1]
+        base = [r for r in rules[x] if r[:1] != (x,)]
+        if rec and base:
+            y = fresh(x)
+            rules[x] = [b + (y,) for b in base]
+            rules[y] = [a + (y,) for a in rec] + [()]
+            print(f"  Remove left recursion in {x}:")
+            say(x), say(y)
+    queue = list(rules)
+    for x in queue:
+        groups = {}
+        for r in rules[x]:
+            groups.setdefault(r[:1], []).append(r)
+        for head, alts in groups.items():
+            if not head or len(alts) < 2:
+                continue
+            k = 1
+            while all(len(a) > k for a in alts) and len({a[k] for a in alts}) == 1:
+                k += 1
+            y = fresh(x)
+            rules[x] = [r for r in rules[x] if r not in alts] + [alts[0][:k] + (y,)]
+            rules[y] = [a[k:] for a in alts]
+            print(f"  Left factor {x}:")
+            say(x), say(y)
+            queue += [x, y]
+            break
+    return Grammar.from_dict(g.start, {x: [list(r) or [EPS] for r in rs] for x, rs in rules.items()})
+
+
+def accepts(g, tokens):
+    """Earley recognizer: is the string in the language? Works for ANY grammar."""
+    first = compute_first_sets(g)
+    chart = [set() for _ in range(len(tokens) + 1)]
+    chart[0].add((*g.aug_prod, 0, 0))
+    for i in range(len(tokens) + 1):
+        queue = list(chart[i])
+        for lhs, rhs, dot, origin in queue:  # queue grows while we walk it
+            body = () if rhs == (EPS,) else rhs
+            new = []
+            if dot == len(body):
+                new = [(l, r, d + 1, o) for l, r, d, o in list(chart[origin])
+                       if r != (EPS,) and d < len(r) and r[d] == lhs]
+            elif body[dot] in g.nonterminals:
+                new = [(body[dot], r, 0, i) for r in g.prods_for(body[dot])]
+                if EPS in first[body[dot]]:
+                    new.append((lhs, rhs, dot + 1, origin))
+            elif i < len(tokens) and body[dot] == tokens[i]:
+                chart[i + 1].add((lhs, rhs, dot + 1, origin))
+            for item in new:
+                if item not in chart[i]:
+                    chart[i].add(item)
+                    queue.append(item)
+    return (*g.aug_prod, 1, 0) in chart[len(tokens)]
