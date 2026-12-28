@@ -11,6 +11,7 @@ from cli_common import (
     prompt_grammar,
     prompt_tokens,
 )
+from cli_common import run_lr
 from grammar import EOF, EPS, Grammar, Production, compute_first_sets, compute_follow_sets
 from lr0 import build_lr0_automaton, format_item
 
@@ -122,29 +123,7 @@ def main() -> None:
             "F": [["(", "E", ")"], ["id"]],
         },
     )
-    states, transitions = build_lr0_automaton(g)
-    action, goto, conflicts = build_slr1_tables(g)
-
-    print("\n--- SLR(1) ACTION / GOTO Table ---")
-    print(format_lr_tables(len(states), g.terminals, g.nonterminals, action, goto))
-
-    if conflicts:
-        print("\n--- Conflicts ---")
-        for c in conflicts:
-            print(" ", c)
-
-    print("\n--- Transitions ---")
-    print_transitions_summary(transitions)
-
-    labels = [" / ".join(sorted(format_item(l, r, d) for (l, r, d) in st)) for st in states]
-    print("\n--- Graphviz DOT ---")
-    print(format_dot_automaton("SLR1", labels, transitions))
-
-    tokens = prompt_tokens(["id", "+", "id", "*", "id"])
-    ok, rows = parse_slr1_trace(tokens, action, goto)
-    print("\n--- Parse Trace (Appel style) ---")
-    print_trace_table(rows)
-    print(f"\nResult: {'ACCEPTED' if ok else 'REJECTED'}")
+    run_lr(g, "slr1", ["id", "+", "id", "*", "id"])
 
 
 if __name__ == "__main__":
