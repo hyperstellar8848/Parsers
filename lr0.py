@@ -8,6 +8,7 @@ from cli_common import (
     print_transitions_summary,
     prompt_grammar,
 )
+from cli_common import run_lr
 from grammar import EPS, Grammar
 
 LR0Item = Tuple[str, Tuple[str, ...], int]  # (lhs, rhs, dot)
@@ -76,7 +77,7 @@ def format_item(lhs: str, rhs: Tuple[str, ...], dot: int) -> str:
 
 def main() -> None:
     configure_console_output()
-    grammar = prompt_grammar(
+    g = prompt_grammar(
         "Expression LR(0)",
         "E",
         {
@@ -85,20 +86,7 @@ def main() -> None:
             "F": [["(", "E", ")"], ["id"]],
         },
     )
-    states, transitions = build_lr0_automaton(grammar)
-    labels = [
-        " / ".join(sorted(format_item(lhs, rhs, dot) for lhs, rhs, dot in state))
-        for state in states
-    ]
-
-    print("\n--- LR(0) Item Sets ---")
-    for state_id, label in enumerate(labels):
-        print(f"  I{state_id}: {label}")
-
-    print("\n--- Transitions ---")
-    print_transitions_summary(transitions)
-    print("\n--- Graphviz DOT ---")
-    print(format_dot_automaton("LR0", labels, transitions))
+    run_lr(g, "lr0", ["id", "+", "id", "*", "id"])
 
 
 if __name__ == "__main__":
